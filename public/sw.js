@@ -1,6 +1,6 @@
 /* Offline support: app files and recipe photos are cached once viewed (they don't change),
    pages are fetched fresh when online and served from cache when offline. */
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const SCOPE = new URL(self.registration.scope).pathname; // "/" or "/<repo>/"

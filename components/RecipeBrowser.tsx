@@ -140,7 +140,16 @@ export function RecipeBrowser({
   return (
     <main className="mx-auto max-w-5xl pb-16">
       <header className="flex items-center justify-between px-4 pb-1 pt-safe">
-        <h1 className="pt-3 text-[28px] font-bold tracking-tight">Ninja Recipes</h1>
+        <h1 className="pt-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/icons/ninja-recipes-wordmark.svg`}
+            alt="Ninja Recipes"
+            width={92}
+            height={60}
+            className="h-[60px] w-auto"
+          />
+        </h1>
         <button
           onClick={() => setFilters((f) => ({ ...f, saved: !f.saved }))}
           className={`mt-3 flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
