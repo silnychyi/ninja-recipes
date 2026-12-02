@@ -1,0 +1,98 @@
+{
+  "exportedAt": "sample",
+  "recipes": [
+    {
+      "url": "https://example.com/sample-crispy-garlic-potatoes/RECSAMPLE1.html",
+      "title": "Crispy Garlic Potatoes (sample)",
+      "ld": [{
+        "@context": "https://schema.org", "@type": "Recipe",
+        "name": "Crispy Garlic Potatoes (sample)",
+        "description": "Sample recipe used before the real export is imported. Golden, crunchy potato cubes with garlic and rosemary.",
+        "prepTime": "PT10M", "cookTime": "PT25M", "totalTime": "PT35M", "recipeYield": "4",
+        "recipeCategory": "Side Dish", "recipeCuisine": "British", "keywords": "air fryer, potatoes, vegetarian",
+        "recipeIngredient": ["800g baby potatoes, halved", "2 tbsp olive oil", "3 garlic cloves, crushed", "1 tsp dried rosemary", "½ tsp sea salt", "Black pepper, to taste"],
+        "recipeInstructions": [
+          {"@type": "HowToStep", "text": "Toss the potatoes with the olive oil, garlic, rosemary, salt and pepper in a large bowl."},
+          {"@type": "HowToStep", "text": "Insert the crisper plate into the basket. Select AIR FRY, set temperature to 200°C and time to 25 minutes. Press START/STOP to preheat for 3 minutes."},
+          {"@type": "HowToStep", "text": "Add the potatoes to the basket and cook, shaking the basket after 12 minutes."},
+          {"@type": "HowToStep", "text": "When cooking is complete, check the potatoes are golden and tender. Cook for a further 2–3 minutes if needed, then serve."}
+        ]
+      }]
+    },
+    {
+      "url": "https://example.com/sample-chocolate-ice-cream/RECSAMPLE2.html",
+      "title": "Chocolate Ice Cream (sample)",
+      "ld": [{"@graph": [{"@type": "WebPage"}, {
+        "@type": "Recipe",
+        "name": "Rich Chocolate Ice Cream (sample)",
+        "description": "Sample recipe. A smooth, rich chocolate ice cream base.",
+        "prepTime": "PT5M", "totalTime": "PT24H5M", "recipeYield": "1 tub",
+        "recipeCategory": "Dessert", "keywords": "creami, ice cream, chocolate",
+        "recipeIngredient": ["For the base:", "1 tbsp cream cheese, softened", "80g caster sugar", "2 tbsp cocoa powder", "240ml whole milk", "180ml double cream", "To serve:", "Grated dark chocolate"],
+        "recipeInstructions": [
+          {"@type": "HowToSection", "name": "Make the base", "itemListElement": [
+            {"@type": "HowToStep", "text": "Microwave the cream cheese for 10 seconds, then whisk with the sugar and cocoa until it looks like frosting."},
+            {"@type": "HowToStep", "text": "Slowly whisk in the milk and cream until fully combined. Pour into a CREAMi tub and freeze for 24 hours."}
+          ]},
+          {"@type": "HowToSection", "name": "Process", "itemListElement": [
+            {"@type": "HowToStep", "text": "Place the tub in the outer bowl, lock the lid and select ICE CREAM."},
+            {"@type": "HowToStep", "text": "If the texture is crumbly, select RE-SPIN. Serve topped with grated chocolate."}
+          ]}
+        ]
+      }]}]
+    },
+    {
+      "url": "https://example.com/sample-green-smoothie/RECSAMPLE3.html",
+      "title": "Green Smoothie (sample) | SharkNinja UK",
+      "h1": "Green Breakfast Smoothie (sample)",
+      "ld": [],
+      "meta": {"ogDescription": "Sample recipe built from DOM fallbacks only (no JSON-LD)."},
+      "breadcrumbs": ["Home", "Recipes", "Blender Recipes"],
+      "dom": {
+        "ingredients": ["1 banana", "1 handful spinach", "200ml oat milk", "1 tbsp peanut butter"],
+        "steps": ["Add all ingredients to the cup in the order listed.", "Blend for 45 seconds until smooth.", "Pour and enjoy straight away."]
+      }
+    },
+    {
+      "url": "https://example.com/sample-slow-beef-ragu/RECSAMPLE4.html",
+      "ld": [{
+        "@type": ["Recipe"],
+        "name": "Slow Beef Ragù (sample)",
+        "description": "Sample recipe with long cook time and a single instruction blob.",
+        "prepTime": "PT20M", "cookTime": "PT1H30M", "recipeYield": ["6", "6 portions"],
+        "recipeCategory": ["Dinner", "Main Course"], "recipeCuisine": "Italian", "keywords": "multi-cooker, pressure cook, beef",
+        "recipeIngredient": ["1 tbsp olive oil", "1kg beef brisket, cut into 4 pieces", "1 onion, diced", "2 carrots, diced", "2 x 400g tins chopped tomatoes", "250ml beef stock", "2 bay leaves"],
+        "recipeInstructions": "1. Select SEAR/SAUTÉ and set to HI. Add the oil and brown the beef on all sides, about 8 minutes. 2. Add the onion and carrot and cook for 5 minutes. 3. Add the tomatoes, stock and bay leaves. Assemble the pressure lid, select PRESSURE, set to HI and set time to 1 hour. 4. When complete, allow to naturally release for 15 minutes. Shred the beef with two forks and stir through the sauce.",
+        "nutrition": {"@type": "NutritionInformation", "calories": "420 kcal", "proteinContent": "38 g"}
+      }]
+    },
+    {
+      "url": "https://example.com/sample-honey-salmon/RECSAMPLE5.html",
+      "ld": [{
+        "@type": "Recipe", "name": "Honey Soy Salmon (sample)",
+        "description": "Sample quick weeknight recipe.",
+        "totalTime": "PT15M", "recipeYield": "2 servings", "recipeCategory": "Dinner", "keywords": "air fryer, fish, quick",
+        "recipeIngredient": ["2 salmon fillets", "1 tbsp honey", "1 tbsp soy sauce", "1 tsp sesame seeds"],
+        "recipeInstructions": [
+          "Mix the honey and soy sauce and brush over the salmon.",
+          "Select AIR FRY, set temperature to 180°C and time to 10 mins. Cook the salmon skin-side down.",
+          "Sprinkle with sesame seeds and serve with rice."
+        ]
+      }]
+    },
+    {
+      "url": "https://example.com/sample-blueberry-muffins/RECSAMPLE6.html",
+      "ld": [{
+        "@type": "Recipe", "name": "Blueberry Muffins (sample)",
+        "prepTime": "PT15M", "cookTime": "PT20M", "recipeYield": "12", "recipeCategory": "Baking, Breakfast", "keywords": "oven, baking",
+        "recipeIngredient": ["250g self-raising flour", "100g caster sugar", "2 eggs", "125ml milk", "80ml vegetable oil", "150g blueberries"],
+        "recipeInstructions": [
+          {"@type": "HowToStep", "text": "Select BAKE, set temperature to 180°C and preheat for 5 minutes."},
+          {"@type": "HowToStep", "text": "Mix the dry ingredients in one bowl and the wet ingredients in another, then combine with the blueberries. Don't overmix."},
+          {"@type": "HowToStep", "text": "Spoon into 12 muffin cases and bake for 18–20 minutes until risen and golden."},
+          {"@type": "HowToStep", "text": "Leave to cool for 10 minutes before serving."}
+        ]
+      }]
+    }
+  ]
+}
