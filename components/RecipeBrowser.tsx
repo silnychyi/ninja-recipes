@@ -146,8 +146,8 @@ export function RecipeBrowser({
             src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/icons/ninja-recipes-wordmark.svg`}
             alt="Ninja Recipes"
             width={92}
-            height={60}
-            className="h-[60px] w-auto"
+            height={40}
+            className="h-[40px] w-auto"
           />
         </h1>
         <button
