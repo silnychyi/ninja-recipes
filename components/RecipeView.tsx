@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { Recipe } from "@/lib/types";
 import { formatMinutes, splitIngredient } from "@/lib/text";
+import { ApplianceIcon } from "./ApplianceIcon";
 import { CookMode } from "./CookMode";
 import { CheckIcon, ChevronLeft, ExternalIcon, HeartIcon, ShareIcon } from "./icons";
 import { cameFromList } from "./nav";
@@ -43,7 +44,6 @@ export function RecipeView({ recipe }: { recipe: Recipe }) {
   const saved = isSaved(recipe.slug);
 
   const meta = [
-    ...recipe.appliances,
     recipe.totalTime ? formatMinutes(recipe.totalTime) : null,
     recipe.servings ? (/^\d/.test(recipe.servings) && !/serv|portion|make/i.test(recipe.servings) ? `Makes ${recipe.servings}` : recipe.servings) : null,
     recipe.difficulty ?? null,
@@ -70,7 +70,16 @@ export function RecipeView({ recipe }: { recipe: Recipe }) {
 
       <div className="px-5 pt-5">
         <h1 className="text-[24px] font-bold leading-tight tracking-tight">{recipe.title}</h1>
-        {meta.length > 0 && <p className="mt-2 text-sm text-muted">{meta.join(" · ")}</p>}
+        {recipe.appliances.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {recipe.appliances.map((a) => (
+              <span key={a} className="flex h-8 items-center gap-1.5 rounded-full bg-surface-2 pl-2 pr-3 text-[13px] font-medium">
+                <ApplianceIcon name={a} size={18} /> {a}
+              </span>
+            ))}
+          </div>
+        )}
+        {meta.length > 0 && <p className="mt-2.5 text-sm text-muted">{meta.join(" · ")}</p>}
         {recipe.description && <p className="mt-3 text-[15px] leading-relaxed text-muted">{recipe.description}</p>}
       </div>
 

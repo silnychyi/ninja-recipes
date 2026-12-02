@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RecipeCard } from "@/lib/types";
 import { formatMinutes, normalize } from "@/lib/text";
-import { HeartIcon, SearchIcon, XIcon } from "./icons";
+import { ApplianceIcon } from "./ApplianceIcon";
+import { HeartIcon, PlusIcon, SearchIcon, SlidersIcon, XIcon } from "./icons";
+import { useMyAppliances } from "./myAppliances";
 import { RecipeImage } from "./RecipeImage";
 import { cameFromList } from "./nav";
 import { useSaved } from "./saved";
@@ -12,8 +14,10 @@ import { useSaved } from "./saved";
 const PAGE = 24;
 const TIME_OPTIONS = [15, 30, 60];
 
-type Filters = { saved: boolean; time: number | null; appliances: string[]; tags: string[] };
-const NO_FILTERS: Filters = { saved: false, time: null, appliances: [], tags: [] };
+// `appliances` narrows to specific appliances; `all` ignores the user's saved "my appliances".
+type Filters = { saved: boolean; time: number | null; appliances: string[]; tags: string[]; all: boolean };
+const NO_FILTERS: Filters = { saved: false, time: null, appliances: [], tags: [], all: false };
+type Appliance = { name: string; count: number };
 
 // Survives client-side navigation (recipe → back), so search, filters and scroll are kept.
 const memory = { initialized: false, query: "", filters: NO_FILTERS, limit: PAGE, scrollY: 0 };
@@ -21,16 +25,22 @@ const memory = { initialized: false, query: "", filters: NO_FILTERS, limit: PAGE
 export function RecipeBrowser({
   cards,
   appliances,
-  tags,
+  meals,
+  diets,
 }: {
   cards: RecipeCard[];
-  appliances: string[];
-  tags: string[];
+  appliances: Appliance[];
+  meals: string[];
+  diets: string[];
 }) {
   const [query, setQuery] = useState(memory.query);
   const [filters, setFilters] = useState<Filters>(memory.filters);
   const [limit, setLimit] = useState(memory.limit);
+  const [sheet, setSheet] = useState(false);
+  const closeSheet = useCallback(() => setSheet(false), []);
   const { saved, toggle, isSaved } = useSaved();
+  const { mine: mineRaw, toggle: toggleMine } = useMyAppliances();
+  const mine = useMemo(() => appliances.map((a) => a.name).filter((n) => mineRaw.includes(n)), [appliances, mineRaw]);
   const q = useDeferredValue(query);
 
   useEffect(() => {
@@ -61,6 +71,7 @@ export function RecipeBrowser({
       time: p.get("time") ? Number(p.get("time")) : null,
       appliances: p.getAll("a"),
       tags: p.getAll("tag"),
+      all: p.get("all") === "1",
     });
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -72,6 +83,7 @@ export function RecipeBrowser({
     if (filters.time) p.set("time", String(filters.time));
     filters.appliances.forEach((a) => p.append("a", a));
     filters.tags.forEach((t) => p.append("tag", t));
+    if (filters.all) p.set("all", "1");
     const s = p.toString();
     const url = `${window.location.pathname}${s ? `?${s}` : ""}`;
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", url);
@@ -82,6 +94,9 @@ export function RecipeBrowser({
     [cards],
   );
 
+  // Saved "my appliances" apply unless the user picked specific ones, opened Saved, or chose "Show all".
+  const useMine = mine.length > 0 && !filters.all && !filters.saved && filters.appliances.length === 0;
+
   const results = useMemo(() => {
     const tokens = normalize(q).split(" ").filter(Boolean);
     const out: { c: RecipeCard; score: number }[] = [];
@@ -89,6 +104,7 @@ export function RecipeBrowser({
       if (filters.saved && !saved.includes(c.s)) continue;
       if (filters.time && !(c.m && c.m <= filters.time)) continue;
       if (filters.appliances.length && !filters.appliances.some((a) => c.a.includes(a))) continue;
+      if (useMine && !mine.some((a) => c.a.includes(a))) continue;
       if (filters.tags.length && !filters.tags.some((t) => c.g.includes(t))) continue;
       let score = 0;
       if (tokens.length) {
@@ -109,10 +125,10 @@ export function RecipeBrowser({
     }
     if (tokens.length) out.sort((a, b) => b.score - a.score);
     return out.map((r) => r.c);
-  }, [indexed, q, filters, saved]);
+  }, [indexed, q, filters, saved, useMine, mine]);
 
   // Reset paging whenever the result set changes.
-  const resultKey = `${q}|${JSON.stringify(filters)}`;
+  const resultKey = `${q}|${JSON.stringify(filters)}|${useMine && mine.join()}`;
   const [prevKey, setPrevKey] = useState(resultKey);
   if (prevKey !== resultKey) {
     setPrevKey(resultKey);
@@ -135,6 +151,9 @@ export function RecipeBrowser({
     setFilters((f) => ({ ...f, [key]: f[key].includes(v) ? f[key].filter((x) => x !== v) : [...f[key], v] }));
 
   const active = filters.saved || !!filters.time || filters.appliances.length > 0 || filters.tags.length > 0;
+  const extraCount = (filters.time ? 1 : 0) + filters.tags.length;
+  // Quick appliance chips: the ones the user owns, plus any picked from a shared link.
+  const rowAppliances = [...mine, ...filters.appliances.filter((a) => !mine.includes(a))];
   const visible = results.slice(0, limit);
 
   return (
@@ -185,29 +204,33 @@ export function RecipeBrowser({
           </label>
         </div>
 
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
-          {active && (
-            <Chip onClick={() => setFilters(NO_FILTERS)} aria-label="Clear filters">
-              <XIcon width={14} /> Clear
+        <div className="no-scrollbar mt-3 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4">
+          <Chip onClick={() => setSheet(true)} className="pl-3">
+            <SlidersIcon width={16} /> Filters
+            {extraCount > 0 && (
+              <span className="ml-0.5 grid size-5 place-items-center rounded-full bg-fg text-[11px] font-semibold text-bg">
+                {extraCount}
+              </span>
+            )}
+          </Chip>
+          {rowAppliances.length === 0 && (
+            <Chip onClick={() => setSheet(true)} className="border-dashed pl-3">
+              <PlusIcon width={16} /> My Ninja appliances
             </Chip>
           )}
-          {TIME_OPTIONS.map((t) => (
-            <Chip
-              key={t}
-              active={filters.time === t}
-              onClick={() => setFilters((f) => ({ ...f, time: f.time === t ? null : t }))}
-            >
-              Under {t === 60 ? "1 h" : `${t} min`}
+          {rowAppliances.map((a) => (
+            <Chip key={a} active={filters.appliances.includes(a)} onClick={() => toggleIn("appliances", a)} className="pl-2.5">
+              <ApplianceIcon name={a} size={20} /> {a}
             </Chip>
           ))}
-          {appliances.map((a) => (
-            <Chip key={a} active={filters.appliances.includes(a)} onClick={() => toggleIn("appliances", a)}>
-              {a}
+          {filters.time && (
+            <Chip active onClick={() => setFilters((f) => ({ ...f, time: null }))} aria-label="Remove time filter">
+              {timeLabel(filters.time)} <XIcon width={14} />
             </Chip>
-          ))}
-          {tags.map((t) => (
-            <Chip key={t} active={filters.tags.includes(t)} onClick={() => toggleIn("tags", t)}>
-              {t}
+          )}
+          {filters.tags.map((t) => (
+            <Chip key={t} active onClick={() => toggleIn("tags", t)} aria-label={`Remove ${t} filter`}>
+              {t} <XIcon width={14} />
             </Chip>
           ))}
         </div>
@@ -215,6 +238,7 @@ export function RecipeBrowser({
 
       <p className="px-4 pb-3 pt-1 text-sm text-muted" aria-live="polite">
         {results.length.toLocaleString("en-GB")} {results.length === 1 ? "recipe" : "recipes"}
+        {useMine && " for your appliances"}
       </p>
 
       {results.length === 0 ? (
@@ -223,7 +247,14 @@ export function RecipeBrowser({
           <p className="mt-1 text-sm text-muted">
             {filters.saved && !saved.length ? "Tap the heart on a recipe to save it." : "Try another word or remove a filter."}
           </p>
-          {(query || active) && (
+          {useMine ? (
+            <button
+              onClick={() => setFilters((f) => ({ ...f, all: true }))}
+              className="mt-5 rounded-full bg-fg px-5 py-2.5 text-sm font-medium text-bg"
+            >
+              Search all appliances
+            </button>
+          ) : (query || active) && (
             <button
               onClick={() => {
                 setQuery("");
@@ -248,7 +279,159 @@ export function RecipeBrowser({
         Unofficial fan project, not affiliated with SharkNinja. Recipes, photos and trademarks belong to their owners — each recipe
         links to its source.
       </footer>
+
+      {sheet && (
+        <FilterSheet
+          appliances={appliances}
+          meals={meals}
+          diets={diets}
+          mine={mine}
+          toggleMine={toggleMine}
+          filters={filters}
+          setFilters={setFilters}
+          count={results.length}
+          onClose={closeSheet}
+        />
+      )}
     </main>
+  );
+}
+
+const timeLabel = (t: number) => `Under ${t === 60 ? "1 h" : `${t} min`}`;
+
+function FilterSheet({
+  appliances,
+  meals,
+  diets,
+  mine,
+  toggleMine,
+  filters,
+  setFilters,
+  count,
+  onClose,
+}: {
+  appliances: Appliance[];
+  meals: string[];
+  diets: string[];
+  mine: string[];
+  toggleMine: (name: string) => void;
+  filters: Filters;
+  setFilters: React.Dispatch<React.SetStateAction<Filters>>;
+  count: number;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const toggleTag = (t: string) =>
+    setFilters((f) => ({ ...f, tags: f.tags.includes(t) ? f.tags.filter((x) => x !== t) : [...f.tags, t] }));
+
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/40" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Filters"
+        className="mx-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl animate-[slideUp_.25s_ease-out] flex-col rounded-t-[20px] bg-bg"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 className="text-lg font-bold">Filters</h2>
+          <button onClick={onClose} className="grid size-9 place-items-center rounded-full bg-surface-2" aria-label="Close">
+            <XIcon width={18} />
+          </button>
+        </div>
+
+        <div className="no-scrollbar overflow-y-auto px-4">
+          <FilterGroup title="My Ninja appliances">
+            <div className="grid grid-cols-2 gap-2">
+              {appliances.map(({ name, count: n }) => {
+                const on = mine.includes(name);
+                return (
+                  <button
+                    key={name}
+                    onClick={() => toggleMine(name)}
+                    aria-pressed={on}
+                    title={`${n} ${n === 1 ? "recipe" : "recipes"}`}
+                    className={`flex h-12 items-center gap-2.5 rounded-xl border px-3 text-left transition ${
+                      on ? "border-fg bg-fg text-bg" : "border-line"
+                    }`}
+                  >
+                    <ApplianceIcon name={name} size={24} className="shrink-0" />
+                    <span className="line-clamp-2 text-[14px] font-medium leading-tight">{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </FilterGroup>
+
+          <FilterGroup title="Cooking time">
+            <div className="flex flex-wrap gap-2">
+              {TIME_OPTIONS.map((t) => (
+                <Chip key={t} active={filters.time === t} onClick={() => setFilters((f) => ({ ...f, time: f.time === t ? null : t }))}>
+                  {timeLabel(t)}
+                </Chip>
+              ))}
+            </div>
+          </FilterGroup>
+
+          {meals.length > 0 && (
+            <FilterGroup title="Meal">
+              <div className="flex flex-wrap gap-2">
+                {meals.map((t) => (
+                  <Chip key={t} active={filters.tags.includes(t)} onClick={() => toggleTag(t)}>
+                    {t}
+                  </Chip>
+                ))}
+              </div>
+            </FilterGroup>
+          )}
+
+          {diets.length > 0 && (
+            <FilterGroup title="Diet">
+              <div className="flex flex-wrap gap-2">
+                {diets.map((t) => (
+                  <Chip key={t} active={filters.tags.includes(t)} onClick={() => toggleTag(t)}>
+                    {t}
+                  </Chip>
+                ))}
+              </div>
+            </FilterGroup>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 border-t border-line px-4 pt-3 pb-safe">
+          <button
+            onClick={() => setFilters((f) => ({ ...NO_FILTERS, saved: f.saved }))}
+            className="h-12 px-2 text-sm font-medium underline underline-offset-4"
+          >
+            Clear
+          </button>
+          <button onClick={onClose} className="h-12 flex-1 rounded-xl bg-fg text-[15px] font-semibold text-bg active:opacity-80">
+            Show {count.toLocaleString("en-GB")} {count === 1 ? "recipe" : "recipes"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="py-4">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold">{title}</h3>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -260,7 +443,7 @@ function Chip({
   return (
     <button
       aria-pressed={active}
-      className={`flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3.5 text-sm transition ${
+      className={`flex h-9 shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-full border px-3.5 text-sm transition ${
         active ? "border-fg bg-fg text-bg" : "border-line bg-bg text-fg"
       } ${className}`}
       {...props}

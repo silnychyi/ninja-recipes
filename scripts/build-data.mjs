@@ -200,13 +200,16 @@ const APPLIANCES = [
 
 // Fallback: infer appliance from the functions named in the steps.
 const STEP_HINTS = [
-  ["Ice Cream Maker", /CREAMi|\bSORBET\b|LITE ICE CREAM|RE-SPIN|\bMIX-IN\b|\bGELATO\b|\bMILKSHAKE\b|outer bowl/],
-  ["Slushi", /SLUSH|FRAPP[ÉE]|Slushi/],
-  ["Multi-Cooker", /\bPRESSURE\b|SEAR\/SAUT|SLOW COOK|pressure lid|SmartLid|Speedi|STEAM ?(?:&|AIR)/],
-  ["Air Fryer", /AIR FRY|MAX CRISP|crisper plate|Zone 1|DUAL ZONE/],
-  ["Grill & BBQ", /Woodfire|\bSMOKER?\b|grill grate|AIR GRILL|\bGRILL\b/],
-  ["Blender", /blender|pitcher|Auto-iQ|Nutri Ninja|\bBLEND\b/i],
-  ["Food Processor", /food processor|Kitchen System|Precision Processor|chopping blade|dough blade/i],
+  // [name, case-sensitive button/part names, case-insensitive product words]
+  ["Ice Cream Maker", /CREAMi|\bSORBET\b|LITE ICE CREAM|RE-SPIN|\bMIX-IN\b|\bGELATO\b|\bMILKSHAKE\b/, /outer bowl|creami/i],
+  ["Slushi", /SLUSH|FRAPP[ÉE]|FROZEN (?:JUICE|DRINK|COCKTAIL)/, /slushi/i],
+  ["Multi-Cooker", /\bPRESSURE\b|SEAR\/SAUT|SLOW COOK|STEAM ?(?:&|AIR)/, /pressure lid|smart ?lid|speedi|multi[\s-]?cooker|inner pot|\bfoodi\b(?! (?:max )?(?:health )?grill)|pressure cooker|slow cook|\b(?:press|select) saut[eé]|saut[eé] (?:mode|function|setting)|pot in the unit|cooking pot|crisping lid|ninja foodie/i],
+  ["Air Fryer", /AIR FRY|AIR CRISP|MAX CRISP|DUAL ZONE/, /crisper plate|zone 1|air[\s-]?fr(?:y|ie)|air crisp/i],
+  ["Grill & BBQ", /\bSMOKER?\b|AIR GRILL|\bGRILL\b/, /woodfire|grill grate|grill plate|flat plate|health grill|sizzle|select grill/i],
+  ["Blender", /\bBLEND\b|\bJUG\b|\bPITCHER\b/, /blender|auto-?iq|nutri ninja|nutri cup|soup maker|\d(?:\.\d)?\s?l jug/i],
+  ["Food Processor", /\bBOWL\b[^.]*\b(?:PULSE|MIX|CHOP|PUREE|DOUGH)\b/, /food processor|kitchen system|precision processor|chopping blade|dough blade/i],
+  ["Juicer", /\bJUICER\b/, /juicer|feed chute/i],
+  ["Cookware", /ZEROSTICK/, /possible ?p(?:an|ot)|zerostick|ninja (?:frying |sauté |saute )?pan/i],
 ];
 
 const DIETS = [
@@ -306,7 +309,7 @@ for (const raw of raws) {
 
   const structured = [page.product, page.label, ...keywords, ...tools, ...(raw.breadcrumbs || [])].filter(Boolean).join(" | ");
   let appliances = APPLIANCES.filter(([, re]) => re.test(structured)).map(([name]) => name);
-  if (!appliances.length) appliances = STEP_HINTS.filter(([, re]) => re.test(stepText)).map(([name]) => name).slice(0, 2);
+  if (!appliances.length) appliances = STEP_HINTS.filter(([, cs, ci]) => cs.test(stepText) || ci.test(stepText)).map(([name]) => name).slice(0, 2);
 
   const diets = DIETS.filter(([, re]) => re.test(page.label || "")).map(([name]) => name);
   const tags = [...new Set([...categories, ...cuisines].map((t) => titleCase(t.toLowerCase())).concat(diets))].filter(
